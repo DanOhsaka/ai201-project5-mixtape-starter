@@ -1,0 +1,148 @@
+{% extends "base.html" %}
+
+{% block content %}
+{% if not user %}
+<section class="empty-state">
+  <h1>No users found</h1>
+  <p>Run <code>python seed_data.py</code> to populate the database.</p>
+</section>
+{% else %}
+
+<section class="hero">
+  <h1 class="hero__title">What's on your mixtape?</h1>
+  <p class="hero__subtitle">Search songs shared by friends, see who's listening now, and browse your playlists.</p>
+
+  <form class="search-form" action="/" method="get">
+    <div class="search-form__wrap">
+      <svg class="search-form__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+      </svg>
+      <input
+        type="search"
+        name="q"
+        value="{{ query }}"
+        placeholder="Search by title or artist…"
+        class="search-form__input"
+        autofocus
+      >
+      <button type="submit" class="search-form__btn">Search</button>
+    </div>
+  </form>
+</section>
+
+{% if query %}
+<section class="panel">
+  <div class="panel__header">
+    <h2>Search results</h2>
+    <span class="panel__meta">{{ search_results|length }} song{{ 's' if search_results|length != 1 else '' }} for "{{ query }}"</span>
+  </div>
+
+  {% if search_results %}
+  <div class="song-list">
+    {% for song in search_results %}
+    <article class="song-card">
+      <div class="song-card__art" style="--hue: {{ (song.title|length * 37) % 360 }}">
+        {{ song.title[0] }}
+      </div>
+      <div class="song-card__body">
+        <h3 class="song-card__title">{{ song.title }}</h3>
+        <p class="song-card__artist">{{ song.artist }}</p>
+        <div class="song-card__meta">
+          {% if song.genre %}<span class="pill">{{ song.genre }}</span>{% endif %}
+          {% for tag in song.tags %}
+          <span class="pill pill--tag">{{ tag }}</span>
+          {% endfor %}
+        </div>
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+  {% else %}
+  <p class="panel__empty">No songs matched your search. Try another title or artist.</p>
+  {% endif %}
+</section>
+{% endif %}
+
+<div class="grid">
+  <section class="panel">
+    <div class="panel__header">
+      <h2>Friends listening now</h2>
+      <span class="panel__meta live-dot">Live today</span>
+    </div>
+
+    {% if listening_now %}
+    <div class="feed-list">
+      {% for item in listening_now %}
+      <article class="feed-item">
+        <div class="feed-item__avatar" style="--hue: {{ (item.friend.username|length * 47) % 360 }}">
+          {{ item.friend.username[0]|upper }}
+        </div>
+        <div class="feed-item__body">
+          <p class="feed-item__who"><strong>@{{ item.friend.username }}</strong> is listening to</p>
+          <p class="feed-item__song">{{ item.song.title }} <span>— {{ item.song.artist }}</span></p>
+        </div>
+        <div class="feed-item__pulse"></div>
+      </article>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p class="panel__empty">No friends listening today. Check back later!</p>
+    {% endif %}
+  </section>
+
+  <section class="panel">
+    <div class="panel__header">
+      <h2>Notifications</h2>
+      <span class="panel__meta">{{ notifications|length }} recent</span>
+    </div>
+
+    {% if notifications %}
+    <div class="notif-list">
+      {% for n in notifications %}
+      <article class="notif-item {% if not n.read %}notif-item--unread{% endif %}">
+        <span class="notif-item__type">{{ n.type.replace('_', ' ') }}</span>
+        <p class="notif-item__body">{{ n.body }}</p>
+      </article>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p class="panel__empty">No notifications yet.</p>
+    {% endif %}
+  </section>
+</div>
+
+<section class="panel">
+  <div class="panel__header">
+    <h2>Your playlists</h2>
+    <span class="panel__meta">{{ playlists|length }} playlists</span>
+  </div>
+
+  {% if playlists %}
+  <div class="playlist-grid">
+    {% for pl in playlists %}
+    <article class="playlist-card">
+      <div class="playlist-card__cover">
+        <div class="playlist-card__disc"></div>
+        <span class="playlist-card__count">{{ pl.song_count }} tracks</span>
+      </div>
+      <h3 class="playlist-card__name">{{ pl.name }}</h3>
+      {% if pl.songs %}
+      <ol class="playlist-card__tracks">
+        {% for song in pl.songs[:4] %}
+        <li>{{ song.title }} — {{ song.artist }}</li>
+        {% endfor %}
+        {% if pl.song_count > 4 %}
+        <li class="playlist-card__more">+ {{ pl.song_count - 4 }} more</li>
+        {% endif %}
+      </ol>
+      {% endif %}
+    </article>
+    {% endfor %}
+  </div>
+  {% else %}
+  <p class="panel__empty">No playlists yet.</p>
+  {% endif %}
+</section>
+
+{% endif %}
+{% endblock %}
